@@ -33,8 +33,8 @@ import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:PiliPlus/utils/quick_share.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -495,6 +495,7 @@ class _DynamicDetailPageState
       required String text,
       required DynamicStat? stat,
       required ValueChanged<Color> onPressed,
+      VoidCallback? onLongPress,
       IconData? activatedIcon,
     }) {
       final status = stat?.status == true;
@@ -506,6 +507,7 @@ class _DynamicDetailPageState
       );
       return TextButton.icon(
         onPressed: () => onPressed(iconWidget.color!),
+        onLongPress: onLongPress,
         icon: iconWidget,
         style: btnStyle,
         label: Text(
@@ -516,6 +518,9 @@ class _DynamicDetailPageState
     }
 
     final moduleStat = controller.dynItem.modules.moduleStat;
+    final quickShare = QuickShare(
+      '${HttpString.dynamicShareBaseUrl}/${controller.dynItem.idStr}',
+    );
     return Padding(
       padding: .only(left: padding.left, right: padding.right),
       child: Column(
@@ -575,9 +580,9 @@ class _DynamicDetailPageState
                     icon: CustomIcons.share_node,
                     text: '分享',
                     stat: null,
-                    onPressed: (_) => ShareUtils.shareText(
-                      '${HttpString.opusBaseUrl}/${controller.dynItem.idStr}',
-                    ),
+                    // https://github.com/bggRGjQaUbCoE/PiliPlus/commit/58c73b5
+                    onPressed: (_) => quickShare.onTap(),
+                    onLongPress: quickShare.onLongPress,
                   ),
                 ),
                 Expanded(
