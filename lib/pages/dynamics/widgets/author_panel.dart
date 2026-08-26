@@ -23,8 +23,8 @@ import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
+import 'package:PiliPlus/utils/quick_share.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -268,6 +268,10 @@ class AuthorPanel extends StatelessWidget {
       builder: (context1) {
         final theme = Theme.of(context);
         final moduleAuthor = item.modules.moduleAuthor!;
+        final quickShare = QuickShare(
+          '${HttpString.dynamicShareBaseUrl}/${item.idStr}',
+        );
+        final onLongPress = quickShare.onLongPress;
         return Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewPaddingOf(context1).bottom,
@@ -322,10 +326,15 @@ class AuthorPanel extends StatelessWidget {
                 leading: const Icon(Icons.share_outlined, size: 19),
                 onTap: () {
                   Get.back();
-                  ShareUtils.shareText(
-                    '${HttpString.opusBaseUrl}/${item.idStr}',
-                  );
+                  // https://github.com/bggRGjQaUbCoE/PiliPlus/commit/58c73b5
+                  quickShare.onTap();
                 },
+                onLongPress: onLongPress == null
+                    ? null
+                    : () {
+                        Get.back();
+                        onLongPress();
+                      },
                 minLeadingWidth: 0,
               ),
               if ((item.basic!.commentType == 17 ||

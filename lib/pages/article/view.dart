@@ -26,7 +26,7 @@ import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
+import 'package:PiliPlus/utils/quick_share.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -53,6 +53,8 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage> {
   dynamic get arguments => {
     'id': controller.id,
   };
+
+  QuickShare get _quickShare => QuickShare(controller.url);
 
   @override
   Widget build(BuildContext context) {
@@ -263,69 +265,82 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage> {
       ),
       PopupMenuButton(
         icon: const Icon(Icons.more_vert, size: 19),
-        itemBuilder: (BuildContext context) => <PopupMenuEntry>[
-          PopupMenuItem(
-            onTap: () => ShareUtils.shareText(controller.url),
-            child: const Row(
-              spacing: 10,
-              mainAxisSize: .min,
-              children: [
-                Icon(Icons.share_outlined, size: 19),
-                Text('分享'),
-              ],
-            ),
-          ),
-          PopupMenuItem(
-            onTap: () => Utils.copyText(controller.url),
-            child: const Row(
-              spacing: 10,
-              mainAxisSize: .min,
-              children: [
-                Icon(Icons.copy_rounded, size: 19),
-                Text('复制链接'),
-              ],
-            ),
-          ),
-          if (controller.commentType == 12 &&
-              controller.stats.value != null &&
-              controller.opusData?.modules.moduleBlocked == null)
+        itemBuilder: (BuildContext context) {
+          const shareChild = Row(
+            spacing: 10,
+            mainAxisSize: .min,
+            children: [
+              Icon(Icons.share_outlined, size: 19),
+              Text('分享'),
+            ],
+          );
+          return <PopupMenuEntry>[
             PopupMenuItem(
-              onTap: () async {
-                final summary = controller.summary;
-                try {
-                  if (summary.cover == null) {
-                    if (!await controller.getArticleInfo(true)) {
-                      return;
-                    }
-                  }
-                  if (mounted) {
-                    PageUtils.pmShare(
-                      this.context,
-                      content: {
-                        "id": controller.commentId,
-                        "title": "- 哔哩哔哩专栏",
-                        "headline": summary.title!, // throw
-                        "source": 6,
-                        "thumb": summary.cover!,
-                        "author": summary.author!.name,
-                        "author_id": summary.author!.mid.toString(),
-                      },
-                    );
-                  }
-                } catch (e) {
-                  SmartDialog.showToast(e.toString());
-                }
-              },
-              child: const Row(
-                spacing: 10,
-                mainAxisSize: .min,
-                children: [
-                  Icon(Icons.forward_to_inbox, size: 19),
-                  Text('分享至消息'),
-                ],
-              ),
+              onTap: _quickShare.onTap,
+              child: _quickShare.enabled
+                  ? GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onLongPress: _quickShare.onLongPress,
+                      child: const SizedBox(
+                        width: double.infinity,
+                        child: shareChild,
+                      ),
+                    )
+                  : shareChild,
             ),
-        ],
+            if (!_quickShare.enabled)
+              PopupMenuItem(
+                onTap: () => Utils.copyText(controller.url),
+                child: const Row(
+                  spacing: 10,
+                  mainAxisSize: .min,
+                  children: [
+                    Icon(Icons.copy_rounded, size: 19),
+                    Text('复制链接'),
+                  ],
+                ),
+              ),
+            if (controller.commentType == 12 &&
+                controller.stats.value != null &&
+                controller.opusData?.modules.moduleBlocked == null)
+              PopupMenuItem(
+                onTap: () async {
+                  final summary = controller.summary;
+                  try {
+                    if (summary.cover == null) {
+                      if (!await controller.getArticleInfo(true)) {
+                        return;
+                      }
+                    }
+                    if (mounted) {
+                      PageUtils.pmShare(
+                        this.context,
+                        content: {
+                          "id": controller.commentId,
+                          "title": "- 哔哩哔哩专栏",
+                          "headline": summary.title!, // throw
+                          "source": 6,
+                          "thumb": summary.cover!,
+                          "author": summary.author!.name,
+                          "author_id": summary.author!.mid.toString(),
+                        },
+                      );
+                    }
+                  } catch (e) {
+                    SmartDialog.showToast(e.toString());
+                  }
+                },
+                child: const Row(
+                  spacing: 10,
+                  mainAxisSize: .min,
+                  children: [
+                    Icon(Icons.forward_to_inbox, size: 19),
+                    Text('分享至消息'),
+                  ],
+                ),
+              ),
+          ];
+        },
       ),
       const SizedBox(width: 6),
     ],
@@ -349,12 +364,14 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage> {
       required String text,
       required DynamicStat? stat,
       required VoidCallback onPressed,
+      VoidCallback? onLongPress,
       IconData? activatedIcon,
     }) {
       final status = stat?.status == true;
       final color = status ? primary : outline;
       return TextButton.icon(
         onPressed: onPressed,
+        onLongPress: onLongPress,
         icon: Icon(
           status ? activatedIcon : icon,
           size: 16,
@@ -453,7 +470,8 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage> {
                       text: '分享',
                       icon: CustomIcons.share_node,
                       stat: null,
-                      onPressed: () => ShareUtils.shareText(controller.url),
+                      onPressed: _quickShare.onTap,
+                      onLongPress: _quickShare.onLongPress,
                     ),
                   ),
                   Expanded(
