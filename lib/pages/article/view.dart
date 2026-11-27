@@ -597,14 +597,14 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                       onPressed: controller.onFav,
                     ),
                   ),
-                  Expanded(
-                    child: textIconButton(
-                      icon: FontAwesomeIcons.comment,
-                      text: '评论',
-                      stat: stats.comment,
-                      onPressed: _jumpToComment,
-                    ),
-                  ),
+                  // Expanded(
+                  //   child: textIconButton(
+                  //     icon: FontAwesomeIcons.comment,
+                  //     text: '评论',
+                  //     stat: stats.comment,
+                  //     onPressed: _jumpToComment,
+                  //   ),
+                  // ),
                   Expanded(
                     child: textIconButton(
                       icon: FontAwesomeIcons.thumbsUp,

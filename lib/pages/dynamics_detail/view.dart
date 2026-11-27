@@ -602,14 +602,14 @@ class _DynamicDetailPageState extends CommonDynPageMultiState<DynamicDetailPage>
                     onLongPress: quickShare.onLongPress,
                   ),
                 ),
-                Expanded(
-                  child: textIconButton(
-                    icon: FontAwesomeIcons.comment,
-                    text: '评论',
-                    stat: moduleStat?.comment,
-                    onPressed: _jumpToComment,
-                  ),
-                ),
+                // Expanded(
+                //   child: textIconButton(
+                //     icon: FontAwesomeIcons.comment,
+                //     text: '评论',
+                //     stat: moduleStat?.comment,
+                //     onPressed: _jumpToComment,
+                //   ),
+                // ),
                 Expanded(
                   child: Builder(
                     builder: (context) {
