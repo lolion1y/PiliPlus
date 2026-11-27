@@ -53,6 +53,8 @@ jobs:
         name: Release Android
         runs-on: ubuntu-latest
         permissions: write-all
+        outputs:
+            VERSION: ${{ steps.env.outputs.version }}
 
         steps:
             - name: 代码迁出
@@ -97,6 +99,11 @@ jobs:
               if: ${{ github.event_name == 'workflow_dispatch' }}
               shell: pwsh
               run: lib/scripts/build.ps1 android
+
+            - name: Set output
+              if: ${{ github.event_name == 'workflow_dispatch' }}
+              run: echo "VERSION=$version" >> $GITHUB_OUTPUT
+              id: env
 
             - name: Flutter Build Release Apk
               if: ${{ github.event_name == 'workflow_dispatch' }}
@@ -171,3 +178,31 @@ jobs:
         permissions: write-all
         with:
             tag: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || '' }}
+
+    prerelease:
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag == '' }}
+        name: Prerelease
+        needs:
+            - android
+            - ios
+            - mac
+            - win_x64
+            - linux_x64
+        runs-on: ubuntu-latest
+        permissions: write-all
+
+        steps:
+            - name: Download artifacts
+              uses: actions/download-artifact@v8
+              with:
+                  path: dist
+                  merge-multiple: true
+
+            - name: Publish Prerelease
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  version: ${{ needs.android.outputs.VERSION }}
+              run: |
+                  files=$(find dist -type f -name 'PiliPlus_*' | sort)
+                  gh release delete prerelease --cleanup-tag -y -R "${{ github.repository }}" || true
+                  gh release create prerelease -p -t "${{ env.version }}" -n "" -R "${{ github.repository }}" $files
