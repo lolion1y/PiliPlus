@@ -6,6 +6,7 @@ import 'package:PiliPlus/models/dynamics/article_content_model.dart';
 import 'package:PiliPlus/models/model_avatar.dart';
 import 'package:PiliPlus/models/model_owner.dart';
 import 'package:PiliPlus/models_new/live/live_feed_index/watched_show.dart';
+import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/parse_bool.dart';
 import 'package:PiliPlus/utils/parse_int.dart';
@@ -462,6 +463,18 @@ class ModuleAuthorModel extends Avatar {
   Decorate? decorate;
   bool? isTop;
   String? badgeText;
+
+  static const _editTimePrefix = '编辑于';
+
+  String? get editTimeText {
+    if (pubTime case final pubTime? when pubTime.startsWith(_editTimePrefix)) {
+      final editTime = pubTime.substring(_editTimePrefix.length).trim();
+      return editTime.isEmpty
+          ? null
+          : DateFormatUtils.formatEditTime(editTime);
+    }
+    return null;
+  }
 
   ModuleAuthorModel.fromJson(Map<String, dynamic> json) : super.fromJson(json) {
     if (json['official'] != null) {

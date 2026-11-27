@@ -288,7 +288,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                     style: const TextStyle(fontSize: 17, fontWeight: .bold),
                   ),
                 ),
-              SliverToBoxAdapter(child: _buildAuthor()),
+              SliverToBoxAdapter(child: Obx(_buildAuthor)),
               if (isOpus) ...?modules?.moduleTribee?.items?.map(_buildTribee),
               if (isOpus && modules?.moduleCollection != null)
                 SliverToBoxAdapter(
@@ -713,10 +713,18 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
     );
   }
 
-  Widget? _buildAuthor() {
-    final pubTime =
-        controller.opusData?.modules.moduleAuthor?.pubTs ??
-        controller.articleData?.publishTime;
+  Widget _buildAuthor() {
+    final moduleAuthor = controller.opusData?.modules.moduleAuthor;
+    final pubTime = moduleAuthor?.pubTs ?? controller.articleData?.publishTime;
+    final editTs = controller.editTs.value;
+    final editTimeText = editTs == null
+        ? moduleAuthor?.editTimeText
+        : DateFormatUtils.format(editTs, format: DateFormatUtils.longFormatDs);
+    final pubTimeText = pubTime != null
+        ? '${DateFormatUtils.format(pubTime, format: DateFormatUtils.longFormatDs)}${editTimeText != null ? ' · 编辑于 $editTimeText' : ''}'
+        : editTimeText != null
+        ? '编辑于 $editTimeText'
+        : null;
     return Padding(
       padding: const .symmetric(vertical: 10),
       child: GestureDetector(
@@ -743,9 +751,9 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                         fontSize: theme.textTheme.titleSmall!.fontSize,
                       ),
                     ),
-                    if (pubTime != null)
+                    if (pubTimeText != null)
                       Text(
-                        DateFormatUtils.format(pubTime),
+                        pubTimeText,
                         style: TextStyle(
                           color: theme.colorScheme.outline,
                           fontSize: theme.textTheme.labelSmall!.fontSize,

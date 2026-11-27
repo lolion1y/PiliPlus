@@ -7,6 +7,7 @@ import 'package:PiliPlus/common/widgets/dialog/report.dart';
 import 'package:PiliPlus/common/widgets/pendant_avatar.dart';
 import 'package:PiliPlus/common/widgets/translucent_row.dart';
 import 'package:PiliPlus/http/constants.dart';
+import 'package:PiliPlus/http/dynamics.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/reply.dart';
 import 'package:PiliPlus/http/user.dart';
@@ -33,6 +34,12 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AuthorPanel extends StatelessWidget {
+  static const _opusTypes = {
+    'DYNAMIC_TYPE_DRAW',
+    'DYNAMIC_TYPE_WORD',
+    'DYNAMIC_TYPE_ARTICLE',
+  };
+
   final DynamicItemModel item;
   final bool isSave;
   final bool isDetail;
@@ -71,11 +78,15 @@ class AuthorPanel extends StatelessWidget {
         : moduleAuthor.pubTime;
     Widget? pubTs;
     if (pubTime != null) {
-      pubTs = Text(
-        '$pubTime${moduleAuthor.pubAction != null ? ' ${moduleAuthor.pubAction}' : ''}',
-        style: TextStyle(
-          color: theme.colorScheme.outline,
-          fontSize: theme.textTheme.labelSmall!.fontSize,
+      pubTs = GestureDetector(
+        behavior: .opaque,
+        onLongPress: () => _onLongPressPubTs(context),
+        child: Text(
+          '$pubTime${moduleAuthor.pubAction != null ? ' ${moduleAuthor.pubAction}' : ''}',
+          style: TextStyle(
+            color: theme.colorScheme.outline,
+            fontSize: theme.textTheme.labelSmall!.fontSize,
+          ),
         ),
       );
       if (moduleAuthor.badgeText case final badgeText?) {
@@ -240,6 +251,80 @@ class AuthorPanel extends StatelessWidget {
       );
     }
     return header;
+  }
+
+  Future<void> _onLongPressPubTs(BuildContext context) async {
+    final moduleAuthor = item.modules.moduleAuthor!;
+    final pubTimeText = moduleAuthor.pubTs != null
+        ? DateFormatUtils.format(
+            moduleAuthor.pubTs,
+            format: DateFormatUtils.longFormatDs,
+          )
+        : (moduleAuthor.pubTime ?? '');
+
+    final isOpus = _opusTypes.contains(item.type) && item.idStr != null;
+    int? mtime;
+    String? pageEditText;
+    if (isOpus) {
+      SmartDialog.showLoading(msg: '正在查询');
+      String? errMsg;
+      try {
+        final opusRes = await DynamicsHttp.opusDetail(opusId: item.idStr);
+        if (opusRes case Success(:final response)) {
+          pageEditText = response.modules.moduleAuthor?.editTimeText;
+          final basic = item.basic;
+          if (basic != null &&
+              basic.commentType == 12 &&
+              basic.commentIdStr != null) {
+            final res = await DynamicsHttp.articleView(
+              cvId: basic.commentIdStr,
+            );
+            mtime = res.dataOrNull?.mtime;
+          }
+        } else {
+          errMsg = opusRes.toString();
+        }
+      } finally {
+        SmartDialog.dismiss();
+      }
+      if (!context.mounted) return;
+      if (errMsg != null) {
+        SmartDialog.showToast(errMsg);
+        return;
+      }
+    }
+
+    final mtimeText = mtime != null && mtime > (moduleAuthor.pubTs ?? 0)
+        ? DateFormatUtils.format(
+            mtime,
+            format: DateFormatUtils.longFormatDs,
+          )
+        : null;
+    final editTimeText = mtimeText ?? pageEditText;
+    final showPageText =
+        mtimeText != null &&
+        pageEditText != null &&
+        mtimeText.substring(0, 16) != pageEditText;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('时间信息'),
+        content: Column(
+          mainAxisSize: .min,
+          crossAxisAlignment: .start,
+          spacing: 6,
+          children: [
+            Text('发布时间：$pubTimeText'),
+            if (isOpus)
+              Text(editTimeText != null ? '编辑时间：$editTimeText' : '编辑时间：从未编辑'),
+            if (showPageText) Text('页面显示：编辑于 $pageEditText'),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: Get.back, child: const Text('确定')),
+        ],
+      ),
+    );
   }
 
   void morePanel(BuildContext context) {

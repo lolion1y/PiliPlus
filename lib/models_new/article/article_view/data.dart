@@ -8,6 +8,7 @@ class ArticleViewData {
   String? title;
   Avatar? author;
   int? publishTime;
+  int? mtime;
   List<String>? originImageUrls;
   int? type;
   String? content;
@@ -19,6 +20,7 @@ class ArticleViewData {
     this.id,
     this.author,
     this.publishTime,
+    this.mtime,
     this.originImageUrls,
     this.type,
     this.content,
@@ -34,6 +36,7 @@ class ArticleViewData {
             ? null
             : Avatar.fromJson(json['author'] as Map<String, dynamic>),
         publishTime: json['publish_time'] as int?,
+        mtime: json['mtime'] as int?,
         originImageUrls: (json['origin_image_urls'] as List?)?.fromCast(),
         type: json['type'] as int?,
         content: json['content'] as String?,

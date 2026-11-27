@@ -46,6 +46,7 @@ class ArticleController extends CommonDynController
   dynamic get sourceId => commentType == 12 ? 'cv$commentId' : id;
 
   final RxBool isLoaded = false.obs;
+  final editTs = Rxn<int>();
   DynamicItemModel? opusData; // 标题信息从summary获取, 动态没有favorite
   ArticleViewData? articleData;
   final stats = Rxn<ModuleStatModel>();
@@ -180,10 +181,27 @@ class ArticleController extends CommonDynController
       isLoaded.value = await queryRead(commentId);
     }
     if (isLoaded.value) {
+      _queryEditTs();
       queryData();
       if (Accounts.heartbeat.isLogin && !Pref.historyPause) {
         VideoHttp.historyReport(aid: commentId, type: 5);
       }
+    }
+  }
+
+  Future<void> _queryEditTs() async {
+    final pubTs = type == .read
+        ? articleData?.publishTime
+        : opusData?.modules.moduleAuthor?.pubTs;
+    int? mtime;
+    if (type == .read) {
+      mtime = articleData?.mtime;
+    } else if (commentType == 12) {
+      final res = await DynamicsHttp.articleView(cvId: commentId);
+      mtime = res.dataOrNull?.mtime;
+    }
+    if (mtime != null && mtime > (pubTs ?? 0)) {
+      editTs.value = mtime;
     }
   }
 

@@ -7,6 +7,15 @@ abstract final class DateFormatUtils {
   static final longFormatD = DateFormat('yyyy-MM-dd HH:mm');
   static final longFormatDs = DateFormat('yyyy-MM-dd HH:mm:ss');
   static final only0_9 = DateFormat('yyyyMMddHHmmss');
+  static final _editTimeFormat = DateFormat('yyyy年MM月dd日 HH:mm');
+
+  static String formatEditTime(String text) {
+    try {
+      return longFormatD.format(_editTimeFormat.parse(text));
+    } on FormatException {
+      return text;
+    }
+  }
 
   static String dateFormat(
     int? time, {
