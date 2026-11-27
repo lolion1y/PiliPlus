@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/http/constants.dart';
 import 'package:PiliPlus/http/fav.dart';
@@ -148,20 +149,33 @@ class PgcIntroController extends CommonIntroController {
   // 分享视频
   @override
   void actionShareVideo(BuildContext context) {
-    String videoUrl =
-        '${HttpString.baseUrl}/bangumi/play/ep$epId${videoDetailCtr.playedTimePos(false)}';
+    final playedTimePos = videoDetailCtr.playedTimePos(false);
+    final videoUrl = '${HttpString.baseUrl}/bangumi/play/ep$epId';
+    String shareText(String url) =>
+        '${pgcItem.title} ${findEpisode(cid.value).showTitle} - $url';
     showDialog(
       context: context,
       builder: (_) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
-          DialogOption(
-            child: const Text('复制链接', style: TextStyle(fontSize: 14)),
-            onPressed: () {
+          ListTile(
+            dense: true,
+            title: const Text('复制链接', style: TextStyle(fontSize: 14)),
+            onTap: () {
               Get.back();
               Utils.copyText(videoUrl);
             },
+            trailing: playedTimePos.isNotEmpty
+                ? iconButton(
+                    tooltip: '精确分享',
+                    icon: const Icon(Icons.timer_outlined),
+                    onPressed: () {
+                      Get.back();
+                      Utils.copyText('$videoUrl$playedTimePos');
+                    },
+                  )
+                : null,
           ),
           DialogOption(
             child: const Text('其它app打开', style: TextStyle(fontSize: 14)),
@@ -174,12 +188,27 @@ class PgcIntroController extends CommonIntroController {
             DialogOption(
               child: const Text('分享视频', style: TextStyle(fontSize: 14)),
               onPressed: () {
-                final item = findEpisode(cid.value);
                 Get.back();
-                ShareUtils.shareText(
-                  '${pgcItem.title} ${item.showTitle}'
-                  ' - $videoUrl',
-                );
+                ShareUtils.shareText(shareText(videoUrl));
+              },
+              onLongPress: () {
+                Get.back();
+                ShareUtils.shareText(videoUrl);
+              },
+            ),
+          if (PlatformUtils.isMobile && playedTimePos.isNotEmpty)
+            DialogOption(
+              child: const Text(
+                '分享视频（精确分享）',
+                style: TextStyle(fontSize: 14),
+              ),
+              onPressed: () {
+                Get.back();
+                ShareUtils.shareText(shareText('$videoUrl$playedTimePos'));
+              },
+              onLongPress: () {
+                Get.back();
+                ShareUtils.shareText('$videoUrl$playedTimePos');
               },
             ),
           if (isLogin)

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/constants.dart';
+import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/grpc/audio.dart';
 import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pb.dart'
@@ -618,18 +619,32 @@ class AudioController extends GetxController
     final audioUrl = isUgc
         ? '${HttpString.baseUrl}/video/${IdUtils.av2bv(oid.toInt())}'
         : '${HttpString.baseUrl}/audio/au$oid';
+    final playedTimePos = isUgc && position.value > 0
+        ? '?t=${position.value}'
+        : '';
     showDialog(
       context: context,
       builder: (_) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
-          DialogOption(
-            child: const Text('复制链接', style: TextStyle(fontSize: 14)),
-            onPressed: () {
+          ListTile(
+            dense: true,
+            title: const Text('复制链接', style: TextStyle(fontSize: 14)),
+            onTap: () {
               Get.back();
               Utils.copyText(audioUrl);
             },
+            trailing: playedTimePos.isNotEmpty
+                ? iconButton(
+                    tooltip: '精确分享',
+                    icon: const Icon(Icons.timer_outlined),
+                    onPressed: () {
+                      Get.back();
+                      Utils.copyText('$audioUrl$playedTimePos');
+                    },
+                  )
+                : null,
           ),
           DialogOption(
             child: const Text('其它app打开', style: TextStyle(fontSize: 14)),
@@ -653,6 +668,34 @@ class AudioController extends GetxController
                     ' - $audioUrl',
                   );
                 }
+              },
+              onLongPress: () {
+                Get.back();
+                ShareUtils.shareText(audioUrl);
+              },
+            ),
+          if (PlatformUtils.isMobile && playedTimePos.isNotEmpty)
+            DialogOption(
+              child: const Text(
+                '分享视频（精确分享）',
+                style: TextStyle(fontSize: 14),
+              ),
+              onPressed: () {
+                Get.back();
+                if (audioItem.value case DetailItem(
+                  :final arc,
+                  :final owner,
+                )) {
+                  ShareUtils.shareText(
+                    '${arc.title} '
+                    'UP主: ${owner.name}'
+                    ' - $audioUrl$playedTimePos',
+                  );
+                }
+              },
+              onLongPress: () {
+                Get.back();
+                ShareUtils.shareText('$audioUrl$playedTimePos');
               },
             ),
           if (isLogin)

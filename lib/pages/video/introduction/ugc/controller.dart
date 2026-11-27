@@ -337,6 +337,8 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
     final playedTimePos = videoDetailCtr.playedTimePos(addIndex);
     final videoUrl =
         '${HttpString.baseUrl}/video/$bvid/${addIndex ? '?p=${partIndex + 1}' : ''}';
+    String shareText(String url) =>
+        '${videoDetail.title} UP主: ${videoDetail.owner!.name!} - $url';
     showDialog(
       context: context,
       builder: (_) => SimpleDialog(
@@ -384,11 +386,27 @@ class UgcIntroController extends CommonIntroController with ReloadMixin {
               ),
               onTap: () {
                 Get.back();
-                ShareUtils.shareText(
-                  '${videoDetail.title} '
-                  'UP主: ${videoDetail.owner!.name!}'
-                  ' - $videoUrl',
-                );
+                ShareUtils.shareText(shareText(videoUrl));
+              },
+              onLongPress: () {
+                Get.back();
+                ShareUtils.shareText(videoUrl);
+              },
+            ),
+          if (PlatformUtils.isMobile && playedTimePos.isNotEmpty)
+            ListTile(
+              dense: true,
+              title: const Text(
+                '分享视频（精确分享）',
+                style: TextStyle(fontSize: 14),
+              ),
+              onTap: () {
+                Get.back();
+                ShareUtils.shareText(shareText('$videoUrl$playedTimePos'));
+              },
+              onLongPress: () {
+                Get.back();
+                ShareUtils.shareText('$videoUrl$playedTimePos');
               },
             ),
           if (isLogin)
