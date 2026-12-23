@@ -216,13 +216,14 @@ class _RenderAuthorLayout extends RenderBox
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    if (_tapGestureRecognizer != null && position.dx < _userInfoWidth) {
+    final action = this.action;
+    if (action != null && onHitTest(action, result, position: position)) {
       return true;
     }
-    final action = this.action;
-    if (action != null) {
-      return onHitTest(action, result, position: position);
+    final subtitle = this.subtitle;
+    if (subtitle != null && onHitTest(subtitle, result, position: position)) {
+      return true;
     }
-    return false;
+    return position.dx < _userInfoWidth && _tapGestureRecognizer != null;
   }
 }
